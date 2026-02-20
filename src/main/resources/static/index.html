@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SK Site - API接口管理</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .header p { opacity: 0.9; font-size: 1.1em; }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .card:hover { transform: translateY(-2px); }
+
+        .api-form {
+            display: grid;
+            grid-template-columns: 120px 1fr 100px 120px;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        select, input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success { background: #42b983; color: white; }
+        .btn-warning { background: #e6a23c; color: white; }
+        .btn-danger { background: #f56c6c; color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        .endpoint-list {
+            display: grid;
+            gap: 12px;
+        }
+        .endpoint-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s;
+        }
+        .endpoint-item:hover { background: #e9ecef; transform: translateX(5px); }
+        .method-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 15px;
+            min-width: 60px;
+            text-align: center;
+        }
+        .method-get { background: #e3f2fd; color: #1976d2; }
+        .method-post { background: #e8f5e9; color: #388e3c; }
+        .method-put { background: #fff3e0; color: #f57c00; }
+        .method-delete { background: #ffebee; color: #d32f2f; }
+
+        .endpoint-path {
+            flex: 1;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #333;
+        }
+        .endpoint-desc {
+            color: #666;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .response-panel {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            font-family: 'Consolas', monospace;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .response-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+        .status-code {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .status-success { background: #42b983; color: white; }
+        .status-error { background: #f56c6c; color: white; }
+
+        .json-key { color: #9cdcfe; }
+        .json-string { color: #ce9178; }
+        .json-number { color: #b5cea8; }
+        .json-boolean { color: #569cd6; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-number { font-size: 2em; font-weight: bold; margin-bottom: 5px; }
+        .stat-label { opacity: 0.9; font-size: 0.9em; }
+
+        .loading { display: inline-block; width: 20px; height: 20px; border: 3px solid #f3f3f3; border-top: 3px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.5s; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+    </style>
+</head>
+<body>
+<div id="app" class="container">
+    <div class="header">
+        <h1>🔌 API 接口管理面板</h1>
+        <p>Spring Boot + Vue 集成测试环境</p>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-number">{{ endpoints.length }}</div>
+            <div class="stat-label">接口总数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ successCount }}</div>
+            <div class="stat-label">测试通过</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ errorCount }}</div>
+            <div class="stat-label">测试失败</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ Math.round(avgResponseTime) }}ms</div>
+            <div class="stat-label">平均响应</div>
+        </div>
+    </div>
+
+    <!-- 自定义请求 -->
+    <div class="card">
+        <h3 style="margin-bottom: 15px; color: #333;">🚀 自定义请求</h3>
+        <div class="api-form">
+            <select v-model="customMethod">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+            </select>
+            <input v-model="customUrl" placeholder="输入接口路径，如 /api/users" />
+            <button class="btn-primary" @click="sendCustomRequest" :disabled="loading">
+                <span v-if="loading" class="loading"></span>
+                <span v-else>发送</span>
+            </button>
+            <button class="btn-warning" @click="discoverEndpoints">🔍 自动发现</button>
+        </div>
+
+        <!-- 响应结果 -->
+        <transition name="fade">
+            <div v-if="lastResponse" class="response-panel">
+                <div class="response-header">
+                        <span :class="['status-code', lastResponse.ok ? 'status-success' : 'status-error']">
+                            {{ lastResponse.status }} {{ lastResponse.statusText }}
+                        </span>
+                    <span style="color: #888;">{{ lastResponse.duration }}ms</span>
+                </div>
+                <pre v-html="formatJson(lastResponse.data)"></pre>
+            </div>
+        </transition>
+    </div>
+
+    <!-- 接口列表 -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="color: #333;">📋 接口列表</h3>
+            <button class="btn-success btn-sm" @click="testAllEndpoints">▶ 测试全部</button>
+        </div>
+
+        <div class="endpoint-list">
+            <div v-for="(ep, index) in endpoints" :key="index" class="endpoint-item">
+                <span :class="['method-badge', 'method-' + ep.method.toLowerCase()]">{{ ep.method }}</span>
+                <div style="flex: 1;">
+                    <div class="endpoint-path">{{ ep.path }}</div>
+                    <div class="endpoint-desc">{{ ep.description }}</div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                        <span v-if="ep.status" :class="['status-code', ep.status < 400 ? 'status-success' : 'status-error']">
+                            {{ ep.status }}
+                        </span>
+                    <span v-if="ep.duration" style="color: #888; font-size: 12px;">{{ ep.duration }}ms</span>
+                    <button class="btn-primary btn-sm" @click="testEndpoint(ep)">测试</button>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="endpoints.length === 0" style="text-align: center; color: #999; padding: 40px;">
+            <p>暂无接口，点击"自动发现"或手动添加</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                customMethod: 'GET',
+                customUrl: '/api/test',
+                loading: false,
+                lastResponse: null,
+                endpoints: [
+                    { method: 'GET', path: '/api/test', description: '基础测试接口' },
+                    { method: 'GET', path: '/hello', description: '测试' }
+                ]
+            }
+        },
+        computed: {
+            successCount() {
+                return this.endpoints.filter(ep => ep.status && ep.status < 400).length;
+            },
+            errorCount() {
+                return this.endpoints.filter(ep => ep.status && ep.status >= 400).length;
+            },
+            avgResponseTime() {
+                const times = this.endpoints.filter(ep => ep.duration).map(ep => ep.duration);
+                return times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+            }
+        },
+        methods: {
+            async sendCustomRequest() {
+                this.loading = true;
+                const startTime = performance.now();
+
+                try {
+                    const response = await fetch(this.customUrl, {
+                        method: this.customMethod,
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    const duration = Math.round(performance.now() - startTime);
+                    let data;
+                    const contentType = response.headers.get('content-type');
+
+                    if (contentType && contentType.includes('application/json')) {
+                        data = await response.json();
+                    } else {
+                        data = await response.text();
+                    }
+
+                    this.lastResponse = {
+                        ok: response.ok,
+                        status: response.status,
+                        statusText: response.statusText,
+                        duration: duration,
+                        data: data
+                    };
+                } catch (error) {
+                    this.lastResponse = {
+                        ok: false,
+                        status: 0,
+                        statusText: 'Network Error',
+                        duration: Math.round(performance.now() - startTime),
+                        data: error.message
+                    };
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            async testEndpoint(endpoint) {
+                endpoint.status = null;
+                endpoint.duration = null;
+
+                const startTime = performance.now();
+                try {
+                    const response = await fetch(endpoint.path, {
+                        method: endpoint.method,
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    endpoint.duration = Math.round(performance.now() - startTime);
+                    endpoint.status = response.status;
+
+                    // 显示结果
+                    let data;
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        data = await response.json();
+                    } else {
+                        data = await response.text();
+                    }
+
+                    this.lastResponse = {
+                        ok: response.ok,
+                        status: response.status,
+                        statusText: response.statusText,
+                        duration: endpoint.duration,
+                        data: data
+                    };
+                } catch (error) {
+                    endpoint.duration = Math.round(performance.now() - startTime);
+                    endpoint.status = 0;
+                    this.lastResponse = {
+                        ok: false,
+                        status: 0,
+                        statusText: 'Error',
+                        duration: endpoint.duration,
+                        data: error.message
+                    };
+                }
+            },
+
+            async testAllEndpoints() {
+                for (const ep of this.endpoints) {
+                    await this.testEndpoint(ep);
+                    await new Promise(r => setTimeout(r, 100)); // 间隔100ms避免请求过快
+                }
+            },
+
+            async discoverEndpoints() {
+                // 尝试从actuator获取端点列表
+                try {
+                    const response = await fetch('/actuator/mappings');
+                    if (response.ok) {
+                        const data = await response.json();
+                        // 解析mappings并添加到列表
+                        this.parseMappings(data);
+                    }
+                } catch (e) {
+                    console.log('Actuator不可用，使用默认端点');
+                }
+
+                // 测试所有端点
+                await this.testAllEndpoints();
+            },
+
+            parseMappings(data) {
+                // 解析Spring Boot的mappings数据
+                const mappings = data.contexts?.application?.mappings?.dispatcherServlets?.dispatcherServlet;
+                if (mappings) {
+                    const newEndpoints = [];
+                    mappings.forEach(mapping => {
+                        if (mapping.details && mapping.details.requestMappingConditions) {
+                            const paths = mapping.details.requestMappingConditions.patterns || [];
+                            const methods = mapping.details.requestMappingConditions.methods || ['GET'];
+                            paths.forEach(path => {
+                                newEndpoints.push({
+                                    method: methods[0] || 'GET',
+                                    path: path,
+                                    description: '自动发现的端点'
+                                });
+                            });
+                        }
+                    });
+
+                    // 合并去重
+                    const existingPaths = new Set(this.endpoints.map(e => e.method + e.path));
+                    newEndpoints.forEach(ep => {
+                        if (!existingPaths.has(ep.method + ep.path)) {
+                            this.endpoints.push(ep);
+                        }
+                    });
+                }
+            },
+
+            formatJson(data) {
+                if (typeof data !== 'object') return data;
+
+                const json = JSON.stringify(data, null, 2);
+                return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, match => {
+                    let cls = 'json-number';
+                    if (/^"/.test(match)) {
+                        if (/:$/.test(match)) {
+                            cls = 'json-key';
+                        } else {
+                            cls = 'json-string';
+                        }
+                    } else if (/true|false/.test(match)) {
+                        cls = 'json-boolean';
+                    } else if (/null/.test(match)) {
+                        cls = 'json-null';
+                    }
+                    return `<span class="${cls}">${match}</span>`;
+                });
+            }
+        },
+        mounted() {
+            // 页面加载后自动测试默认端点
+            this.testAllEndpoints();
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
